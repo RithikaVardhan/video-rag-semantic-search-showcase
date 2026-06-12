@@ -1,0 +1,119 @@
+# Video RAG & MCP AI System
+
+An intelligent, Model Context Protocol (MCP) powered Video RAG system using **Ragie** for document processing and semantic search, integrated with **Cursor IDE** and **OpenAI GPT-4** for AI-driven question answering over video content.
+
+## Overview
+
+This system allows you to:
+1. **Ingest videos** (both local files and web links like YouTube) into a Ragie-managed vector index.
+2. **Transcribe & Index** visual and audio information automatically via Ragie's multimodal processing.
+3. **Query your video archive** using semantic search or direct Q&A, returning synthesized answers with exact timestamp citations.
+4. **Extract clips/segments** from your videos based on relevant timestamps using FFmpeg.
+5. **Use inside Cursor IDE** as a set of agentic tools, allowing Cursor's AI to find and reference video contents.
+
+---
+
+## Architecture
+
+- **Cursor IDE (MCP Client)**: Invokes tools via JSON-RPC.
+- **FastMCP Server (Python)**: Decodes requests and orchestrates backend functions.
+- **Ragie (RAG API)**: Standardizes video files, transcribes speech, generates visual LLM descriptions, and chunks/indexes them.
+- **OpenAI (GPT-4o)**: Synthesizes responses based on semantic chunks returned from Ragie.
+- **FFmpeg**: Handles local metadata probing and cutting segments into video clips.
+
+---
+
+## Prerequisites
+
+1. **Python 3.10+**
+2. **FFmpeg** (essential for local clip creation and metadata reading).
+   - *Windows*: Install via `winget install FFmpeg` or download from [ffmpeg.org](https://ffmpeg.org).
+   - Ensure `ffmpeg` and `ffprobe` are added to your System Environment variables (PATH).
+3. **Ragie API Key**: Register at [app.ragie.ai](https://app.ragie.ai) to generate a bearer token.
+4. **OpenAI API Key**: Create one at [platform.openai.com](https://platform.openai.com).
+
+---
+
+## Installation & Setup
+
+1. **Clone/Open Workspace**:
+   Open the `Video RAG` workspace in your terminal or Cursor IDE.
+
+2. **Install Dependencies**:
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+3. **Configure Environment Variables**:
+   Create a `.env` file in the root directory by copying the example:
+   ```bash
+   copy .env.example .env
+   ```
+   Open `.env` and fill in your keys:
+   ```env
+   RAGIE_API_KEY=your_ragie_bearer_token
+   OPENAI_API_KEY=your_openai_api_key
+   VIDEO_STORAGE_PATH=./data/videos
+   TRANSCRIPT_STORAGE_PATH=./data/transcripts
+   ```
+
+---
+
+## Cursor IDE Integration
+
+The project has a pre-configured `.cursor/mcp.json` file. Once you open the `Video RAG` folder in Cursor, it will automatically register the server.
+
+To verify or manually add:
+1. In Cursor, open **Settings** (Ctrl + Shift + P -> "Cursor Settings").
+2. Navigate to **Features** -> **MCP**.
+3. You should see `video-rag` configured. If not, add a new server:
+   - **Name**: `video-rag`
+   - **Type**: `command`
+   - **Command**: `python`
+   - **Args**: `c:/Users/RithikaReddy/Desktop/Video RAG/server.py`
+4. If successful, a **green dot** will appear next to the server name, indicating it is online.
+
+---
+
+## Available MCP Tools
+
+| Tool Name | Arguments | Description |
+|-----------|-----------|-------------|
+| `ingest_video` | `video_path_or_url`, `title` (optional) | Downloads YouTube links or reads local files, uploads them to Ragie, and indexes them. |
+| `list_videos` | None | Lists all ingested videos, status, document IDs, and durations. |
+| `search_videos` | `query`, `top_k`, `video_id` (optional) | Semantic search on video transcripts/visual descriptions. |
+| `ask_video` | `query`, `video_id` (optional) | Ask complex questions. Uses Ragie context and GPT-4o to answer with timestamp citations. |
+| `create_video_clip`| `video_path`, `start_time`, `end_time`, `output_name` (optional) | Local tool that uses FFmpeg to cut out a segment of video (supports format like `"00:01:10"` or seconds `70`). |
+| `delete_video` | `video_id` | Deletes a video index and document from Ragie. |
+
+---
+
+## Example Usage in Cursor Chat
+
+Once the green dot is active, you can ask Cursor's AI to execute these tools in chat:
+
+- **Ingesting a Video**:
+  > "Please ingest the video at this link: `https://www.youtube.com/watch?v=dQw4w9WgXcQ` with title 'Rickroll'"
+- **Listing Videos**:
+  > "What videos do we currently have indexed?"
+- **Querying**:
+  > "Search for where the presenter mentions 'attention mechanism' in our indexed videos."
+- **Q&A**:
+  > "Based on our machine learning lecture video, how does backpropagation update weights?"
+- **Clips**:
+  > "Cut a clip from `c:/Users/RithikaReddy/Desktop/Video RAG/data/videos/lecture.mp4` from second 30 to 90"
+
+---
+
+## Troubleshooting
+
+1. **MCP Server is Red (Disconnected)**:
+   - Run `python server.py --help` in your terminal to check for any runtime errors (e.g. missing package imports or bad syntax).
+   - Ensure the path in `.cursor/mcp.json` is absolute and uses forward slashes `/`.
+   - Make sure your `.env` file exists and variables are named correctly.
+
+2. **FFmpeg Errors**:
+   - Verify FFmpeg is on your PATH by opening command prompt and typing `ffmpeg -version`. If it throws a command not found, restart your terminal/Cursor IDE after installation.
+
+3. **No Results on Search**:
+   - Log in to your [Ragie Dashboard](https://app.ragie.ai) and check the status of your document. It must show **Ready** before it becomes searchable. Large videos may take a minute or two to transcribe and process.
